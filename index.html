@@ -1,2 +1,166 @@
-# Realmbound-Artillery
-Artillery to test your aiming skills
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Realmbound Artillery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, glossy mobile-arcade artillery game — Gunbound energy, xianxia/wizard/sci-fi/army heroes
+   IDEA: a battle console housing: bevelled navy-and-gold HUD frame around a living 2.5D battlefield
+   PICTURE: the battlefield itself — painted parallax sky, destructible terrain, Higgsfield heroes on mounts, 3D effects
+   COLOUR+TYPE: deep navy #0d1630 housing, gold #ffc94a trim, hot accent #ff4d6d for danger, cyan #3be3ff for tech; Lilita One + Nunito
+   LAYOUT: full-screen landscape; top strip (turn order · wind · minimap), bottom console (move · skills+power · angle+fire) */
+:root{color-scheme:dark;--navy:#0d1630;--navy2:#18264d;--gold:#ffc94a;--gold2:#b9862a;--ink:#f4f1ff;--red:#ff4d6d;--cyan:#3be3ff;--sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05070f;color:var(--ink);font:600 15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:none}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.t{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;letter-spacing:.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#game{position:fixed;inset:0}
+#cv,#c3,#cf{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c3,#cf{pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#22366e,#05070f 70%);z-index:50}
+#load .t{font-size:42px;color:var(--gold);text-shadow:0 3px 0 #6b3d00,0 0 24px #ffb30055}
+#load .bar{width:240px;height:10px;border-radius:6px;background:#0008;margin:14px auto 0;overflow:hidden;border:1px solid #fff3}
+#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#fff1b8)}
+#rotate{display:none;position:absolute;inset:0;z-index:90;background:#05070fee;place-items:center;text-align:center;padding:24px}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:grid}}
+#rotate .t{font-size:28px;color:var(--gold)}
+</style>
+<div id="game">
+  <canvas id="cv"></canvas><canvas id="c3"></canvas><canvas id="cf"></canvas>
+  <div id="load"><div style="text-align:center"><div class="t">REALMBOUND</div><div>Loading the realms…</div><div class="bar"><i id="loadBar"></i></div></div></div>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud[hidden]{display:none}
+#hud button{pointer-events:auto}
+.plate{background:linear-gradient(#22356acc,#0d1630e6);border:2px solid var(--gold2);box-shadow:inset 0 1px 0 #fff4,0 3px 0 #0008;border-radius:12px}
+#topL{position:absolute;left:calc(8px + var(--sal));top:calc(6px + var(--sat));display:flex;gap:4px;align-items:center}
+#order{display:flex;gap:4px;padding:4px 6px}
+#order .ch{width:38px;height:44px;border-radius:8px;background:#0006;position:relative;display:grid;place-items:end center;overflow:hidden;border:2px solid #fff2}
+#order .ch.a{border-color:#5ab0ff}#order .ch.e{border-color:#ff6a7f}#order .ch.now{box-shadow:0 0 0 2px var(--gold),0 0 12px var(--gold)}
+#order img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain}
+#order b{position:relative;font-size:10px;background:#000a;border-radius:4px;padding:0 3px;line-height:13px}
+#topC{position:absolute;left:50%;top:calc(6px + var(--sat));transform:translateX(-50%);display:flex;gap:8px;align-items:center}
+#wind{width:118px;height:46px;display:grid;place-items:center;position:relative}
+#wind .lbl{position:absolute;top:2px;font-size:9px;opacity:.75;letter-spacing:1px}
+#windArrow{width:70px;height:12px;margin-top:8px;position:relative}
+#windArrow i{position:absolute;top:2px;height:8px;border-radius:4px;background:linear-gradient(90deg,#7fe3ff,#fff)}
+#windVal{position:absolute;bottom:1px;font-size:13px}
+#timer{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+#timer.low{color:var(--red);border-color:var(--red)}
+#topR{position:absolute;right:calc(8px + var(--sar));top:calc(6px + var(--sat));display:flex;gap:6px;align-items:flex-start}
+#mini{width:168px;height:60px;border-radius:10px;pointer-events:auto;background:#0008;border:2px solid var(--gold2)}
+#pauseBtn{width:46px;height:46px;font-size:18px}
+#goldTag{position:absolute;right:calc(8px + var(--sar));top:calc(72px + var(--sat));font-size:13px;padding:2px 10px;border-radius:9px;color:var(--gold)}
+#banner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-size:clamp(26px,5vw,54px);color:#fff;text-shadow:0 4px 0 #0008,0 0 18px #000;white-space:nowrap;opacity:0;transition:opacity .25s}
+#banner.on{opacity:1}
+#banner small{display:block;text-align:center;font-size:.42em;color:var(--gold)}
+#tip{position:absolute;left:50%;top:calc(60px + var(--sat));transform:translateX(-50%);font-size:13px;padding:6px 12px;border-radius:10px;max-width:92vw;text-align:center;opacity:0;transition:opacity .3s}
+#tip.on{opacity:1}
+</style>
+  <div id="hud" hidden>
+    <div id="topL"><div id="order" class="plate"></div></div>
+    <div id="topC"><div id="wind" class="plate"><span class="lbl">WIND</span><div id="windArrow"><i></i></div><b id="windVal" class="t">0</b></div><div id="timer" class="plate t">25</div></div>
+    <div id="topR"><canvas id="mini" width="336" height="120"></canvas><button id="pauseBtn" class="plate t" aria-label="Pause">II</button></div>
+    <div id="goldTag" class="plate t">0 G</div>
+    <div id="banner" class="t"></div>
+    <div id="tip" class="plate"></div>
+
+<style>
+#panel{position:absolute;left:0;right:0;bottom:0;padding:0 calc(8px + var(--sar)) calc(6px + var(--sab)) calc(8px + var(--sal));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end;pointer-events:none}
+#panel.off .ctl{opacity:.45;filter:saturate(.4)}
+.pl,.pr{display:flex;gap:6px;align-items:flex-end}
+.pl{flex-direction:column;align-items:stretch}
+.mv,.ang{display:flex;gap:6px}
+.ang{flex-direction:column}
+.kb{width:54px;height:46px;border-radius:12px;font-size:20px;background:linear-gradient(#3a5aa8,#1b2d63);border:2px solid #8fb0ff;box-shadow:inset 0 2px 0 #fff5,0 3px 0 #0009;pointer-events:auto}
+.kb:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #fff3,0 1px 0 #0009}
+.fuel{height:18px;border-radius:9px;background:#0009;border:2px solid #fff3;position:relative;overflow:hidden}
+.fuel i{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#ff9f2e,#ffe36b);transform-origin:left}
+.fuel span{position:relative;display:block;text-align:center;font-size:10px;line-height:14px;color:#000;font-weight:900;letter-spacing:1px}
+.pc{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+#skills{display:flex;gap:5px;justify-content:center}
+.sk{flex:1 1 0;max-width:132px;height:44px;border-radius:10px;background:linear-gradient(#2a3d78,#121d42);border:2px solid #4b62a8;pointer-events:auto;text-align:left;padding:2px 7px;position:relative;overflow:hidden;line-height:1.1}
+.sk b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk small{font-size:10px;opacity:.75;white-space:nowrap}
+.sk.on{border-color:var(--gold);background:linear-gradient(#5a4a1a,#2b2108);box-shadow:0 0 12px #ffc94a88}
+.sk.ss{border-color:#c77dff}.sk.ss.on{border-color:#ffd6ff;background:linear-gradient(#6a2a8a,#2a0e3a)}
+.sk .ssb{position:absolute;left:0;bottom:0;height:3px;background:#e07bff}
+.sk:disabled{opacity:.45}
+#gauge{height:26px;border-radius:13px;background:#000b;border:2px solid var(--gold2);position:relative;overflow:hidden}
+#powBar{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3be3ff,#7dff9a 45%,#ffd84a 75%,#ff4d6d)}
+#lastMark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 6px #fff;left:0;opacity:0}
+#gauge .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#fff3 calc(10% - 1px) 10%)}
+#powTxt{position:absolute;right:8px;top:0;line-height:22px;font-size:14px;text-shadow:0 1px 2px #000}
+#dial{width:74px;height:74px;position:relative;border-radius:50%}
+#dialCv{width:100%;height:100%}
+#angTxt{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px}
+#fire{width:84px;height:84px;border-radius:50%;font-size:22px;background:radial-gradient(circle at 40% 30%,#ff8fa0,#e11d48 60%,#7a0a22);border:3px solid #ffd1d9;box-shadow:inset 0 3px 0 #fff6,0 4px 0 #0009,0 0 18px #ff4d6d66;pointer-events:auto;color:#fff;text-shadow:0 2px 0 #0007}
+#fire.chg{animation:pulse .3s infinite alternate}
+@keyframes pulse{to{box-shadow:inset 0 3px 0 #fff6,0 4px 0 #0009,0 0 34px #ffdd55}}
+@media (max-height:430px){.kb{width:46px;height:38px;font-size:17px}#fire{width:70px;height:70px;font-size:18px}#dial{width:62px;height:62px}.sk{height:38px}#gauge{height:22px}#powTxt{line-height:18px}#order .ch{width:32px;height:38px}#mini{width:140px;height:50px}#wind{width:100px;height:40px}#timer,#pauseBtn{width:40px;height:40px}#goldTag{top:calc(62px + var(--sat))}}
+</style>
+    <div id="panel">
+      <div class="pl ctl"><div class="mv"><button class="kb t" id="bL" aria-label="Move left">◀</button><button class="kb t" id="bR" aria-label="Move right">▶</button></div><div class="fuel"><i id="fuelBar"></i><span>FUEL</span></div></div>
+      <div class="pc ctl"><div id="skills"></div><div id="gauge"><i id="powBar"></i><div class="ticks"></div><i id="lastMark"></i><b id="powTxt" class="t">0</b></div></div>
+      <div class="pr ctl"><div class="ang"><button class="kb t" id="bU" aria-label="Aim higher">▲</button><button class="kb t" id="bD" aria-label="Aim lower">▼</button></div><div id="dial" class="plate"><canvas id="dialCv" width="148" height="148"></canvas><b id="angTxt" class="t">45°</b></div><button id="fire" class="t">FIRE</button></div>
+    </div>
+  </div>
+
+<style>
+#screen{position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:auto;padding:calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal))}
+#screen:empty{display:none}
+#screen{touch-action:pan-y}
+#screen.dim{background:radial-gradient(circle at 50% 30%,#0d163088,#05070fdd)}
+.scr{width:min(1100px,100%);text-align:center}
+.logo{font-size:clamp(40px,9vw,96px);line-height:.95;color:var(--gold);text-shadow:0 5px 0 #7a4300,0 9px 0 #0007,0 0 40px #ffb30066}
+.logo small{display:block;font-size:.3em;color:#fff;text-shadow:0 2px 0 #000;letter-spacing:4px;margin-top:6px}
+.btn{display:inline-block;min-width:200px;min-height:48px;padding:10px 22px;margin:5px;border-radius:14px;font-size:19px;background:linear-gradient(#ffd96b,#e5a21d);color:#3a2000;border:2px solid #fff0b0;box-shadow:inset 0 2px 0 #fff8,0 4px 0 #7a4b00,0 6px 14px #0008}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff8,0 1px 0 #7a4b00}
+.btn.b2{background:linear-gradient(#5f86e8,#2a4596);color:#fff;border-color:#a9c2ff;box-shadow:inset 0 2px 0 #fff5,0 4px 0 #13224d,0 6px 14px #0008}
+.btn.sm{min-width:0;font-size:15px;min-height:40px;padding:6px 14px}
+.btn:disabled{filter:grayscale(1);opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.heroes{display:flex;gap:10px;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 10px;touch-action:pan-x}
+.hc{flex:0 0 min(250px,70vw);scroll-snap-align:center;text-align:left;padding:10px;border-radius:16px;background:linear-gradient(#22356a,#0d1630);border:2px solid #3b5294;position:relative;touch-action:pan-x}
+.hc.on{border-color:var(--gold);box-shadow:0 0 18px #ffc94a66}
+.hc img{width:100%;height:130px;object-fit:contain;filter:drop-shadow(0 6px 6px #0009)}
+.hc h3{margin:2px 0 0;font-size:20px}.hc .m{font-size:12px;color:var(--gold)}
+.hc ul{margin:6px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.35}
+.hc li span{color:#9fb6ff}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{border-radius:14px;overflow:hidden;position:relative;height:110px;border:2px solid #3b5294;background:#000 center/cover;text-align:left;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset 0 -60px 40px -10px #000c}
+.st b{font-size:17px}.st small{color:var(--gold);font-size:12px}
+.st.lock{filter:grayscale(1) brightness(.5)}.st.boss{border-color:var(--red)}
+.st i{position:absolute;top:6px;left:8px;font-style:normal;font-size:12px;background:#000a;border-radius:6px;padding:1px 6px}
+.card{background:linear-gradient(#22356aee,#0d1630ee);border:2px solid var(--gold2);border-radius:16px;padding:14px;text-align:left}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid #fff1}
+.up b{font-size:15px}.up small{display:block;font-size:12px;opacity:.75}
+.pips{display:flex;gap:2px;margin-top:3px}.pips i{width:10px;height:6px;border-radius:2px;background:#fff2}.pips i.on{background:var(--gold)}
+.goldbig{font-size:22px;color:var(--gold)}
+.code{font-size:44px;letter-spacing:8px;color:var(--gold)}
+input.in{font:inherit;font-size:22px;text-transform:uppercase;letter-spacing:6px;width:180px;text-align:center;padding:8px;border-radius:12px;border:2px solid var(--gold2);background:#0009;color:#fff;user-select:text;-webkit-user-select:text}
+.title-art{position:relative;height:min(38vh,260px);margin:4px auto 0;max-width:900px}
+.title-art img{position:absolute;bottom:0;height:78%;filter:drop-shadow(0 10px 10px #000a)}
+.muted{opacity:.75;font-size:13px}
+h2.t{font-size:30px;margin:4px 0 8px;color:var(--gold);text-shadow:0 3px 0 #6b3d00}
+</style>
+  <div id="screen"></div>
+  <div id="rotate"><div><div class="t">Turn your phone sideways</div><p>Realmbound plays in landscape.</p></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
