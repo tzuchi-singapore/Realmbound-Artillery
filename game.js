@@ -309,8 +309,9 @@ function drawBuildings(g, blds, th) {
 function carve(x, y, r) {
   if (r <= 0) return;
   TG.save(); TG.globalCompositeOperation = 'destination-out'; TG.beginPath(); TG.arc(x, y, r, 0, TAU); TG.fill();
-  TG.globalCompositeOperation = 'source-atop'; const gr = TG.createRadialGradient(x, y, r * 0.9, x, y, r * 1.35);
-  gr.addColorStop(0, 'rgba(25,12,6,.8)'); gr.addColorStop(1, 'rgba(25,12,6,0)'); TG.fillStyle = gr; TG.beginPath(); TG.arc(x, y, r * 1.4, 0, TAU); TG.fill(); TG.restore();
+  TG.globalCompositeOperation = 'source-atop'; const gr = TG.createRadialGradient(x, y, r * 0.98, x, y, r * 1.32);
+  gr.addColorStop(0, 'rgba(18,8,4,.95)'); gr.addColorStop(0.35, 'rgba(35,18,8,.7)'); gr.addColorStop(1, 'rgba(25,12,6,0)'); TG.fillStyle = gr; TG.beginPath(); TG.arc(x, y, r * 1.35, 0, TAU); TG.fill();
+  TG.strokeStyle = 'rgba(255,170,80,.55)'; TG.lineWidth = 2.5; TG.beginPath(); TG.arc(x, y, r + 1.5, 0, TAU); TG.stroke(); TG.restore();
   refreshSol(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
   if (B) B.ops.push([Math.round(x), Math.round(y), Math.round(r)]);
 }
@@ -614,8 +615,9 @@ function impact(p) {
 }
 function explode(x, y, r, dmg, src, o = {}) {
   const hu = src && src.hitU;
-  if (hu) { carve(x, Math.max(y, hu.y - 6), r * 1.15 * (o.dig ?? 1)); dmg *= 1.15; txt(x, y - 70, 'DIRECT HIT', '#fff27a', 20); }
-  else carve(x, y, r * 1.18 * (o.dig ?? 1));
+  const cr = Math.min(r * 1.5, r + 50) * (o.dig ?? 1);
+  if (hu) { carve(hu.x, hu.y + cr * 0.25, cr); dmg *= 1.15; txt(x, y - 70, 'DIRECT HIT', '#fff27a', 20); }
+  else carve(x, y + cr * 0.15, cr);
   for (const u of U) {
     if (u.dead) continue; const d = Math.hypot(u.x - x, ucy(u) - y), R = r + u.r;
     if (d < R) {
