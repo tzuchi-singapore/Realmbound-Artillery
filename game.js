@@ -370,7 +370,7 @@ function bossUnit(b, team, hpMul, atk) {
 }
 const ucy = u => u.y - u.h * 0.45;
 function muzzle(u, face, ang) { const a = ang * PI / 180, d = u.r + 14; return { x: u.x + face * Math.cos(a) * d, y: ucy(u) - Math.sin(a) * d }; }
-const speedOf = p => 140 + p * 8;
+const speedOf = p => 150 + p * 10;
 const isLocal = u => u.ctrl !== 'remote';
 function dmgUnit(u, d, src, label) {
   if (u.dead) return 0;
@@ -725,18 +725,18 @@ function tryStepFree(u, dir) { const nx = u.x + dir; if (nx < 5 || nx > W - 5) r
 // ================= AI =================
 function accFor(u) {
   if (B.mode === 'camp') {
-    if (u.team === 1) { const s = B.diff, k = u.kind === 'boss' ? 0.75 : 1; return { p: Math.max(0.8, 9.5 - s * 1.05) * k, a: Math.max(0.3, 4.3 - s * 0.48) * k, w: Math.min(1, 0.5 + s * 0.07) }; }
-    const l = save.mAtk; return { p: Math.max(1.2, 7.5 - l * 0.55), a: Math.max(0.5, 3.4 - l * 0.25), w: Math.min(1, 0.8 + l * 0.02) };
+    if (u.team === 1) { const s = B.diff, k = u.kind === 'boss' ? 0.8 : 1; return { p: Math.max(0.5, 3.6 - s * 0.38) * k, a: Math.max(0.25, 1.8 - s * 0.19) * k, w: Math.min(1, 0.78 + s * 0.03) }; }
+    const l = save.mAtk; return { p: Math.max(0.7, 3.2 - l * 0.24), a: Math.max(0.3, 1.4 - l * 0.1), w: Math.min(1, 0.88 + l * 0.012) };
   }
-  return { p: 2.8, a: 1.2, w: 0.95 };
+  return { p: 1.6, a: 0.8, w: 0.95 };
 }
 function aiSolve(u, tgt, sid, acc) {
   const sk = SK[sid], tx = tgt.x, ty = ucy(tgt), face = tx < u.x ? -1 : 1;
   if (sk.laser) { const a = Math.atan2(-(ty - ucy(u)), Math.abs(tx - u.x)) * 180 / PI; return { face, ang: clamp(a + gauss() * acc.a, u.angMin, u.angMax), pow: 60 }; }
-  const w = B.wind * WINDK * acc.w, dt = 1 / 60;
+  const w = B.wind * WINDK * acc.w, dt = DT;
   const sim = (a, pw) => {
     const m = muzzle(u, face, a), r = a * PI / 180, sp = speedOf(pw); let x = m.x, y = m.y, vx = Math.cos(r) * sp * face, vy = -Math.sin(r) * sp;
-    for (let i = 0; i < 520; i++) { vx += w * dt; vy += G * dt; x += vx * dt; y += vy * dt; if (x < -150 || x > W + 150 || y > H) return 1e9; if (i > 5 && (x - tx) ** 2 + (y - ty) ** 2 < (tgt.r + 8) ** 2) return 0; if (y > 0 && solid(x, y)) return Math.hypot(x - tx, y - ty) + (i < 8 ? 500 : 0); }
+    for (let i = 0; i < 1040; i++) { vx += w * dt; vy += G * dt; x += vx * dt; y += vy * dt; if (x < -150 || x > W + 150 || y > H) return 1e9; if (i > 14 && (x - tx) ** 2 + (y - ty) ** 2 < (tgt.r * 0.8) ** 2) return 0; if (y > 0 && solid(x, y)) return Math.hypot(x - tx, y - ty) + (i < 16 ? 500 : 0); }
     return 1e9;
   };
   let best = { d: 1e9, a: 45, p: 60 };
@@ -744,7 +744,7 @@ function aiSolve(u, tgt, sid, acc) {
   for (let a = a0; a <= u.angMax; a += 5) for (let pw = 18; pw <= 100; pw += 3) { const d = sim(a, pw); if (d < best.d) best = { d, a, p: pw }; }
   const c = best;
   for (let a = c.a - 4; a <= c.a + 4; a += 1) for (let pw = c.p - 3; pw <= c.p + 3; pw += 0.5) { if (a < u.angMin || a > u.angMax || pw < 5 || pw > 100) continue; const d = sim(a, pw); if (d < best.d) best = { d, a, p: pw }; }
-  return { face, ang: clamp(Math.round(best.a + gauss() * acc.a), u.angMin, u.angMax), pow: clamp(best.p + gauss() * acc.p, 5, 100) };
+  return { face, ang: clamp(Math.round(best.a + gauss() * acc.a), u.angMin, u.angMax), pow: clamp(best.p + gauss() * acc.p, 5, 100), d: best.d, ba: best.a, bp: best.p };
 }
 function aiStep(dt) {
   const A = B.ai, u = A.u; A.t += dt;
@@ -1381,12 +1381,12 @@ function titleScreen() {
   scr.style.backgroundImage = `linear-gradient(#05070f55,#05070fcc),url(${assetUrl('bg0')})`; scr.style.backgroundSize = 'cover';
 }
 function heroSelect(next) {
-  showScreen(`<div class="scr"><h2 class="t">Choose your hero</h2><div class="heroes">${heroCards(save.hero)}</div><div class="row"><button class="btn b2 sm t" data-go="title">Back</button><button class="btn t" data-go="${next}">Continue</button></div></div>`);
+  showScreen(`<div class="scr"><h2 class="t">Choose your hero</h2><div class="heroes">${heroCards(save.hero)}</div><div class="row act"><button class="btn b2 sm t" data-go="title">Back</button><button class="btn t" data-go="${next}">Continue with ${esc(HEROES[save.hero].name)}</button></div></div>`);
 }
 function stageSelect() {
   showScreen(`<div class="scr"><h2 class="t">Campaign${save.tier ? ' · Ascension ' + save.tier : ''}</h2><p class="muted">Each stage makes the enemy sharper: better aim, more wind reading, more HP. Clear Stage 8 to ascend.</p>
   <div class="stages">${STAGES.map((s, i) => { const lock = i + 1 > save.unlocked; return `<button class="st ${lock ? 'lock' : ''} ${s.boss ? 'boss' : ''}" data-st="${i}" ${lock ? 'disabled' : ''} style="background-image:url(${assetUrl('bg' + s.bg)})"><i>${s.boss ? 'BOSS' : 'Stage'} ${i + 1}${save.cleared[i] ? ' · cleared' : ''}</i><b class="t">${esc(s.n)}</b><small>${s.boss ? esc(BOSSES[s.boss].name) + ' + ' : ''}${s.foes.length} minions</small></button>`; }).join('')}</div>
-  <div class="row" style="margin-top:10px"><button class="btn b2 sm t" data-go="hero-camp">Change hero</button><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
+  <div class="row act"><button class="btn b2 sm t" data-go="hero-camp">Change hero</button><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
 }
 const upCost = l => Math.round(120 * Math.pow(1.45, l));
 function pips(l) { return '<div class="pips">' + Array.from({ length: 10 }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('') + '</div>'; }
@@ -1400,7 +1400,7 @@ function armory() {
   ${row('a', esc(h.mount) + ' armor', '+9% HP and +3% damage reduction', lv.a)}
   ${row('ma', 'Allied minions: attack', '+10% damage and sharper aim', save.mAtk)}
   ${row('md', 'Allied minions: defence', '+8% HP and +3% damage reduction', save.mDef)}</div>
-  <div class="row" style="margin-top:10px"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
+  <div class="row act"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
 }
 function onlineScreen() {
   const ok = !!NET.room;
@@ -1408,7 +1408,7 @@ function onlineScreen() {
   <div class="heroes" style="justify-content:center">${heroCards(save.hero)}</div>
   ${ok ? `<div class="card" style="text-align:center"><div class="row"><button class="btn t" id="mkRoom">Create match</button><span class="muted">or</span><input class="in" id="codeIn" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="btn b2 t" id="joinRoom">Join</button></div><div id="netStatus" class="muted" style="margin-top:8px">Pick a hero, then create a match and send the 4-letter code to your friend.</div><div id="netPeers" class="muted"></div></div>`
       : `<div class="card"><b>Online play needs the shared page on claude.ai.</b><p class="muted">Open this game from its claude.ai link (not a downloaded copy), share it with your friend as a Contributor or Editor, and both of you open it at the same time.</p></div>`}
-  <div class="row" style="margin-top:10px"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
+  <div class="row act"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
   if (ok) {
     $('#mkRoom').onclick = async () => { const st = $('#netStatus'); st.textContent = 'Opening room…'; const code = await netHost(st); if (code) st.innerHTML = 'Room code <div class="code t">' + esc(code) + '</div>Waiting for your friend to join…'; };
     $('#joinRoom').onclick = () => { const v = ($('#codeIn').value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(v)) { $('#netStatus').textContent = 'Enter the 4-letter code.'; return; } netJoin(v, $('#netStatus')); };
@@ -1423,7 +1423,7 @@ function howTo() {
   <p><b>Wind</b> (top centre) pushes every arcing shot — lasers ignore it. <b>SS</b> skills charge as you deal damage.</p>
   <p><b>Gold</b> from kills and clears buys weapon, mount armor and minion upgrades in the Armory.</p>
   <p class="muted">Keyboard: arrows move/aim, Space to shoot, 1–5 skills. Drag the battlefield to look around; tap the minimap to jump.</p></div>
-  <div class="row" style="margin-top:10px"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
+  <div class="row act"><button class="btn b2 sm t" data-go="title">Back</button></div></div>`);
 }
 function pauseMenu() {
   if (!B || B.over) return; if (B.mode === 'camp') B.paused = true;
@@ -1446,7 +1446,7 @@ function endBattle(res, why) {
 }
 scr.addEventListener('click', e => {
   audioInit();
-  const h = e.target.closest('[data-h]'); if (h) { save.hero = h.dataset.h; persist(); scr.querySelectorAll('.hc').forEach(c => c.classList.toggle('on', c.dataset.h === save.hero)); return; }
+  const h = e.target.closest('[data-h]'); if (h) { save.hero = h.dataset.h; persist(); scr.querySelectorAll('.hc').forEach(c => c.classList.toggle('on', c.dataset.h === save.hero)); const cb = scr.querySelector('.act [data-go="stages"]'); if (cb) cb.textContent = 'Continue with ' + HEROES[save.hero].name; return; }
   const pk = e.target.closest('[data-pick]'); if (pk) { save.hero = pk.dataset.pick; persist(); armory(); return; }
   const by = e.target.closest('[data-buy]'); if (by) { const k = save.hero, id = by.dataset.buy; const l = id === 'w' ? save.up[k].w : id === 'a' ? save.up[k].a : id === 'ma' ? save.mAtk : save.mDef; const c = upCost(l); if (l < 10 && save.gold >= c) { save.gold -= c; if (id === 'w') save.up[k].w++; else if (id === 'a') save.up[k].a++; else if (id === 'ma') save.mAtk++; else save.mDef++; persist(); sfx('coin'); } armory(); return; }
   const st = e.target.closest('[data-st]'); if (st && !st.disabled) { scr.style.backgroundImage = ''; startCampaign(+st.dataset.st); return; }
@@ -1473,6 +1473,6 @@ function boot() {
     if (modelLib()) for (const k of Object.keys(RIG)) loadModel(k);
   });
 }
-if (/test/.test(location.search)) window.__rb = { get B() { return B; }, get U() { return U; }, SK, fireLocal, cam, get zoom() { return zoom; }, setView(h) { viewH = h; resize(); }, get time() { return time; } };
+if (/test/.test(location.search)) window.__rb = { get B() { return B; }, get U() { return U; }, SK, fireLocal, aiSolve, accFor, cam, get zoom() { return zoom; }, setView(h) { viewH = h; resize(); }, get time() { return time; } };
 boot();
 }
