@@ -64,6 +64,15 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 #banner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-size:clamp(26px,5vw,54px);color:#fff;text-shadow:0 4px 0 #0008,0 0 18px #000;white-space:nowrap;opacity:0;transition:opacity .25s}
 #banner.on{opacity:1}
 #banner small{display:block;text-align:center;font-size:.42em;color:var(--gold)}
+#cutin{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;opacity:0}
+#cutin.on{animation:ciFade 1.25s ease both}
+#cutin .ci-band{width:110%;height:34%;display:flex;align-items:center;gap:20px;padding-left:12%;background:linear-gradient(100deg,transparent 0,rgba(5,7,15,.92) 8%,rgba(5,7,15,.92) 92%,transparent 100%);border-top:3px solid var(--c);border-bottom:3px solid var(--c);box-shadow:0 0 40px var(--c);transform:skewY(-4deg)}
+#cutin.on .ci-band{animation:ciSlide 1.25s cubic-bezier(.2,.9,.2,1) both}
+#cutin img{height:150%;filter:drop-shadow(0 0 18px var(--c));transform:skewY(4deg)}
+#cutin b{display:block;font-size:clamp(28px,6vw,64px);color:#fff;text-shadow:0 0 18px var(--c),0 4px 0 #000;transform:skewY(4deg)}
+#cutin span{display:block;font-size:clamp(16px,3vw,30px);color:var(--c);transform:skewY(4deg)}
+@keyframes ciFade{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes ciSlide{0%{transform:translateX(-60%) skewY(-4deg)}18%{transform:translateX(0) skewY(-4deg)}80%{transform:translateX(3%) skewY(-4deg)}100%{transform:translateX(70%) skewY(-4deg)}}
 #tip{position:absolute;left:50%;top:calc(60px + var(--sat));transform:translateX(-50%);font-size:13px;padding:6px 12px;border-radius:10px;max-width:92vw;text-align:center;opacity:0;transition:opacity .3s}
 #tip.on{opacity:1}
 </style>
@@ -73,6 +82,7 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
     <div id="topR"><canvas id="mini" width="336" height="120"></canvas><button id="pauseBtn" class="plate t" aria-label="Pause">II</button></div>
     <div id="goldTag" class="plate t">0 G</div>
     <div id="banner" class="t"></div>
+    <div id="cutin"></div>
     <div id="tip" class="plate"></div>
 
 <style>

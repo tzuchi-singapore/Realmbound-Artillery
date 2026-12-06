@@ -27,7 +27,7 @@ const HEROES = {
   T: { name: 'Nova-7', cn: '诺瓦', role: 'Rift Trooper', mount: 'Quadra Walker Mech', img: 'T', skills: ['t1', 't2', 't3', 't4', 'tss'] },
   K: { name: 'Sgt. Rex', cn: '雷克斯', role: 'Armored Commander', mount: 'Bulldog Battle Tank', img: 'K', skills: ['k1', 'k2', 'k3', 'k4', 'kss'] },
 };
-const MINION = { X: { name: 'Jade Puppet', img: 'mX', sk: 'mx' }, W: { name: 'Imp Mage', img: 'mW', sk: 'mw' }, T: { name: 'Spider Drone', img: 'mT', sk: 'mt' }, K: { name: 'Rifle Trooper', img: 'mK', sk: 'mk' } };
+const MINION = { X: { name: 'Jade Puppet', img: 'mX', sk: ['mx', 'mx2', 'mx3'] }, W: { name: 'Imp Mage', img: 'mW', sk: ['mw', 'mw2', 'mw3'] }, T: { name: 'Spider Drone', img: 'mT', sk: ['mt', 'mt2', 'mt3'] }, K: { name: 'Rifle Trooper', img: 'mK', sk: ['mk', 'mk2', 'mk3'] } };
 const BOSSES = {
   golem: { name: 'Jade Guardian', img: 'golem', hp: 2600, h: 170, sk: ['bg1', 'bg2', 'x4', 'x3'] },
   lich: { name: 'Lich Archmage', img: 'lich', hp: 2800, h: 170, sk: ['w2', 'w3', 'w1', 'wss'] },
@@ -57,6 +57,14 @@ const SK = {
   k4: { n: 'Drone Strike', cn: '无人机空袭', d: 'A drone flies over and drops 3 bombs', vis: 'marker', dmg: 115, r: 46, impact: 'drone', delay: 180 },
   kss: { n: 'Napalm Nuke', cn: '凝固汽油核弹', d: 'Huge blast, burning ground 3 turns', vis: 'nuke', dmg: 400, r: 120, impact: 'napalm', burn: [3, 45], ss: 1, delay: 250 },
   mx: { n: 'Jade Needle', vis: 'sword', dmg: 105, r: 34, delay: 110, small: 1 },
+  mx2: { n: 'Twin Needles', vis: 'sword', dmg: 62, r: 28, shots: 2, delay: 110, small: 1 },
+  mx3: { n: 'Jade Thorns', vis: 'rock', dmg: 85, r: 40, impact: 'spike', spikeN: 3, delay: 110 },
+  mw2: { n: 'Frost Spark', vis: 'ice', dmg: 70, r: 30, freeze: 1, delay: 110 },
+  mw3: { n: 'Hex Bolt', vis: 'orb', col: '#8fe8ff', dmg: 78, r: 32, impact: 'chain', chainN: 1, delay: 110 },
+  mt2: { n: 'Triple Spit', vis: 'plasma', dmg: 40, r: 26, shots: 3, delay: 110 },
+  mt3: { n: 'Mini Rift', vis: 'canister', dmg: 55, r: 34, impact: 'rift', riftR: 55, riftT: 2, riftD: 40, delay: 110 },
+  mk2: { n: 'Grenade Volley', vis: 'bomb', dmg: 50, r: 30, impact: 'cluster', clusterN: 3, clusterD: 45, delay: 110 },
+  mk3: { n: 'Homing Rocket', vis: 'missile', dmg: 100, r: 36, homing: 1, delay: 110 },
   mw: { n: 'Fire Bolt', vis: 'orb', col: '#ff7a2a', dmg: 95, r: 34, burn: [1, 25], delay: 110 },
   mt: { n: 'Plasma Spit', vis: 'plasma', dmg: 90, r: 32, delay: 110 },
   mk: { n: 'Bazooka', vis: 'missile', dmg: 115, r: 38, delay: 110 },
@@ -331,7 +339,7 @@ function fxBoom(x, y, r, col = '#ffb347') {
   const n = 14 + r / 3;
   for (let i = 0; i < n; i++) { const a = fr(0, TAU), sp = fr(120, 420) * (0.6 + r / 120); part({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, g: 500, drag: 1.5, k: 'g', c: col, s: fr(4, 9), s2: 1, l: fr(0.4, 0.9) }); }
   for (let i = 0; i < 6 + r / 12; i++) part({ x: x + fr(-r, r) * 0.5, y: y + fr(-r, r) * 0.4, vx: fr(-50, 50), vy: fr(-90, -30), k: 'm', c: 'rgba(40,32,30,', s: r * 0.35, s2: r * 0.9, l: fr(0.9, 1.6) });
-  ring3(x, y, r, col); debris3(x, y, Math.min(14, 4 + r / 10 | 0), THEME.deb);
+  ring3(x, y, r, col); debris3(x, y, Math.min(14, 4 + r / 10 | 0), THEME.deb); blast3(x, y, r, col);
   cam.shake = Math.max(cam.shake, r / 9);
   sfx('boom', r / 80);
 }
@@ -362,7 +370,7 @@ function heroUnit(key, team, lv, ctrl) {
 }
 function minionUnit(f, team, ctrl, hpMul, atk, def) {
   const hp = Math.round(450 * hpMul);
-  return mkUnit({ kind: 'minion', key: f, img: MINION[f].img, name: MINION[f].name, team, hp, max: hp, atk, def, h: 68, r: 22, skills: [MINION[f].sk], ctrl, angMin: 5, angMax: 85 });
+  return mkUnit({ kind: 'minion', key: f, img: MINION[f].img, name: MINION[f].name, team, hp, max: hp, atk, def, h: 68, r: 22, skills: MINION[f].sk.slice(), ctrl, angMin: 5, angMax: 85 });
 }
 function bossUnit(b, team, hpMul, atk) {
   const D = BOSSES[b], hp = Math.round(D.hp * hpMul);
@@ -429,6 +437,7 @@ function newBattle(cfg) {
   return B;
 }
 function clearWorld() {
+  if (aura) { dispose3(aura.m); aura = null; }
   for (const u of U) disposeChar(u);
   P.length = 0; U = []; uidc = 0;
   for (const e of fx3) dispose3(e.o); fx3.length = 0;
@@ -446,7 +455,7 @@ function spawnLine(units, x0, x1) {
 function startCampaign(si) {
   const st = STAGES[si]; const diff = si + 1 + save.tier * 3;
   const seed = (Math.random() * 1e9) | 0;
-  newBattle({ mode: 'camp', si, st, diff, seed });
+  newBattle({ mode: 'camp', si, st, diff, seed, queue: [], round: 0 });
   genTerrain(st.th, seed); BGIMG = IMG['bg' + st.bg];
   const hk = save.hero;
   const hero = heroUnit(hk, 0, save.up[hk], 'me');
@@ -476,12 +485,17 @@ function enterBattle(t1, t2) {
 // ================= TURNS =================
 function nextTurn() {
   if (checkEnd()) return;
-  const alive = U.filter(u => !u.dead).sort((a, b) => a.delay - b.delay || a.id - b.id);
-  const u = B.active = alive[0];
+  let u = null;
+  for (let guard = 0; guard < 3 && !u; guard++) {
+    if (!B.queue || !B.queue.length) buildRound();
+    while (B.queue.length) { const c = U[B.queue.shift()]; if (c && !c.dead) { u = c; break; } }
+  }
+  if (!u) return;
+  B.active = u;
   B.turnNo++; B.ops = []; B.focus = null; B.turnT = 0; B.timer = TURN_TIME; B.charging = false; B.pow = 0; B.usedDelay = 100; B.fired = false; B.ai = null; B.pendingFire = null;
   u.fuel = 100;
   if (u.kind !== 'minion') u.ss = Math.min(100, u.ss + 18);
-  if (u.sealed) { u.sealed = 0; }
+  if (u.sealed) { u.sealed = 0; txt(u.x, ucy(u) - 70, 'SEALED · TURN LOST', '#ffcf4a', 22); updateOrder(); B.phase = 'skip'; B.phaseT = 0; return; }
   if (u.frozen) { u.frozen = 0; u.fuel = 0; txt(u.x, ucy(u) - 70, 'FROZEN', '#aef4ff', 22); }
   if (u.burn > 0) { u.burn--; dmgUnit(u, u.burnD, null, 'Burn'); }
   if (!u.sk || !u.skills[u.sk] || (SK[u.skills[u.sk]].ss && u.ss < 100)) u.sk = 0;
@@ -530,15 +544,18 @@ function doFire(u, sid, ang, pow) {
   const sk = SK[sid]; B.usedDelay = sk.delay;
   u.lastPow = pow; u.lastAng = ang;
   if (sk.ss) u.ss = 0;
-  if (sk.ss) { banner(sk.n, sk.cn || '', 1.2); part({ x: u.x, y: ucy(u), k: 'g', c: '#e07bff', s: 40, s2: 160, l: 0.5 }); ring3(u.x, ucy(u), 70, '#e07bff', 0.7, 1.3); }
+  const lead = sk.ss ? 1.0 : 0;
+  if (sk.ss) { cutIn(u, sk); castCircle(u, 1.8, 2.2); part({ x: u.x, y: ucy(u), k: 'g', c: '#e07bff', s: 40, s2: 160, l: 0.5 }); ring3(u.x, ucy(u), 70, '#e07bff', 0.7, 1.3); cam.shake = Math.max(cam.shake, 4); }
+  else { castCircle(u, 1, 1.0); txt(u.x, ucy(u) - u.h * 0.75, sk.n, '#ffffff', 16); }
   const shots = sk.shots || 1;
-  for (let i = 0; i < shots; i++) later(i * 0.42, () => launch(u, sk, ang, pow));
+  for (let i = 0; i < shots; i++) later(lead + i * 0.42, () => launch(u, sk, ang, pow));
 }
 function launch(u, sk, ang, pow) {
   if (u.dead) return;
   u.kickT = time;
   sfx('shoot');
-  if (sk.laser) return laser(u, sk, ang);
+  if (sk.laser) { const m = muzzle(u, u.face, ang); chargeOrb(m.x, m.y, '#ff3b6b', 0.35); later(0.35, () => { if (!u.dead) laser(u, sk, ang); }); return; }
+  muzzleFX(u, ang, sk);
   const spreads = sk.spread || [0];
   for (const s of spreads) {
     const a = (ang + s) * PI / 180, sp = speedOf(pow), m = muzzle(u, u.face, ang + s);
@@ -573,7 +590,7 @@ function stepProj(p, dt) {
   }
   if (p.x < -300 || p.x > W + 300 || p.y > H + 60) { p.alive = false; return; }
   if (p.y > 0) {
-    if (p.t > 0.12) for (const u of U) { if (u.dead || (u === p.owner && p.t < 0.45)) continue; const dx = p.x - u.x, dy = p.y - ucy(u); if (dx * dx + dy * dy < u.r * u.r) { impact(p); return; } }
+    if (p.t > 0.12) for (const u of U) { if (u.dead || (u === p.owner && p.t < 0.45)) continue; const dx = p.x - u.x, dy = p.y - ucy(u); if (dx * dx + dy * dy < u.r * u.r) { p.hitU = u; impact(p); return; } }
     if (solid(p.x, p.y)) { impact(p); return; }
   }
   trail(p);
@@ -586,30 +603,37 @@ function impact(p) {
     case 'chain': chain(x, y, p); break;
     case 'spike': spikes(x, y, p); break;
     case 'storm': storm(x, y, p); break;
-    case 'rift': explode(x, y, p.r, p.dmg, p, { col: '#b04dff' }); B.zones.push({ x, y, r: 78, turns: 3, dmg: 80 * p.owner.atk, type: 'rift', owner: p.owner, pts: crackPts(x, y) }); break;
+    case 'rift': explode(x, y, p.r, p.dmg, p, { col: '#b04dff' }); B.zones.push({ x, y, r: p.sk.riftR || 78, turns: p.sk.riftT || 3, dmg: (p.sk.riftD || 80) * p.owner.atk, type: 'rift', owner: p.owner, pts: crackPts(x, y) }); break;
     case 'spider': explode(x, y, 22, 30, p, { col: '#b04dff' }); B.walkers.push({ type: 'spider', x, y: surfaceAt(x, y - 30), owner: p.owner, team: p.team, dmg: p.dmg, r: p.r, t: 0, dist: 0 }); break;
     case 'blackhole': blackhole(x, y, p); break;
-    case 'cluster': explode(x, y, p.r, p.dmg, p); for (let i = 0; i < 6; i++) addProj({ x, y: y - 14, vx: rr(-240, 240), vy: rr(-420, -220), owner: p.owner, team: p.team, sk: p.sk, vis: 'bomb', dmg: 70 * p.owner.atk, r: 30, t: 0.5 }); break;
+    case 'cluster': explode(x, y, p.r, p.dmg, p); for (let i = 0; i < (p.sk.clusterN || 6); i++) addProj({ x, y: y - 14, vx: rr(-240, 240), vy: rr(-420, -220), owner: p.owner, team: p.team, sk: p.sk, vis: 'bomb', dmg: (p.sk.clusterD || 70) * p.owner.atk, r: 30, t: 0.5 }); break;
     case 'drone': fxBoom(x, y, 18, '#ff3344'); drone(x, y, p); break;
     case 'napalm': explode(x, y, p.r, p.dmg, p, { burn: p.burn, col: '#ffb02e' }); mushroom(x, y); B.zones.push({ x, y: y - 10, r: 140, turns: 3, dmg: 45 * p.owner.atk, type: 'fire', owner: p.owner }); break;
     default: explode(x, y, p.r, p.dmg, p, { burn: p.burn, freeze: p.freeze, col: p.vis === 'ice' ? '#aef4ff' : p.vis === 'plasma' ? '#3be3ff' : p.vis === 'sword' ? '#9ff0ff' : p.col });
   }
 }
 function explode(x, y, r, dmg, src, o = {}) {
-  carve(x, y, r * (o.dig ?? 1));
+  const hu = src && src.hitU;
+  if (hu) { carve(x, Math.max(y, hu.y - 6), r * 1.15 * (o.dig ?? 1)); dmg *= 1.15; txt(x, y - 70, 'DIRECT HIT', '#fff27a', 20); }
+  else carve(x, y, r * 1.18 * (o.dig ?? 1));
   for (const u of U) {
     if (u.dead) continue; const d = Math.hypot(u.x - x, ucy(u) - y), R = r + u.r;
     if (d < R) {
       dmgUnit(u, dmg * (1 - 0.55 * d / R), src);
       if (!u.dead && o.burn) { u.burn = Math.max(u.burn, o.burn[0]); u.burnD = Math.max(u.burnD, Math.round(o.burn[1] * (src.owner?.atk || 1))); txt(u.x, ucy(u) - 90, 'BURN', '#ff9a3a', 18); }
       if (!u.dead && o.freeze) { u.frozen = 1; txt(u.x, ucy(u) - 90, 'FREEZE', '#aef4ff', 18); }
-      if (!u.dead && o.seal) { u.sealed = 1; u.delay += 200; txt(u.x, ucy(u) - 90, 'SEALED', '#ffcf4a', 20); }
+      if (!u.dead && o.seal) { u.sealed = 1; txt(u.x, ucy(u) - 90, 'SEALED', '#ffcf4a', 20); }
       if (o.knock) u.vy = -o.knock;
+      if (!u.dead && r >= 55 && !o.knock) { const dir = Math.sign(u.x - x) || 1; for (let k = 0; k < Math.round(16 * (1 - d / R)); k++) if (!tryStepFree(u, dir)) break; }
     }
   }
   fxBoom(x, y, r, o.col || '#ffb347');
+  const vis = src && src.vis;
+  const el3 = o.freeze || vis === 'ice' ? 'ice' : (o.burn || vis === 'meteor' || vis === 'nuke' || (src && src.col === '#ff7a2a')) ? 'fire' : vis === 'plasma' || vis === 'canister' ? 'plasma' : vis === 'sword' || vis === 'bigsword' ? 'sword' : vis === 'rock' ? 'rock' : null;
+  if (el3) element3(el3, x, y, r);
 }
 function pillar(x, y, p) {
+  giantSword(x, surfaceAt(x));
   part({ k: 'P', x, y: surfaceAt(x) , w: 70, c: '#ffd86b', l: 0.9 });
   ring3(x, y, 60, '#ffd86b', 0.8, 1.45);
   const top = surfaceAt(x);
@@ -619,22 +643,26 @@ function pillar(x, y, p) {
 }
 function pagoda(x, y, p) {
   const gy = y; let e = null;
+  if (T3) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { map: circleTex('#ffcf4a', 'X'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -1.22; m.position.set(x, -(gy - 3), 15); let t = 0; add3(m, dt => { t += dt; const s = 260 * Math.min(1, t / 0.3); m.scale.set(s, s, s); m.rotation.z += dt * 2; m.material.opacity = t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.5) : 1; return t < 2.1; }); }
   if (T3) { const m = mkPagoda(); m.position.set(x, -(gy - 700), 40); m.scale.setScalar(1.3); let t = 0, landed = false; e = add3(m, dt => { t += dt; if (t < 0.55) { const k = t / 0.55; m.position.y = -(gy - 700 + 700 * k * k); m.rotation.y += dt * 6; } else { if (!landed) landed = true; m.rotation.y += dt * 0.8; if (t > 2.2) { m.position.y -= dt * 160; m.traverse(n => { if (n.material) { n.material.transparent = true; n.material.opacity = Math.max(0, 1 - (t - 2.2)); } }); } } return t < 3.2; }); }
   else part({ k: 'g', x, y: gy - 120, c: '#ffcf4a', s: 30, s2: 120, l: 0.6 });
   later(0.55, () => { explode(x, gy, p.r, p.dmg, p, { seal: 1, col: '#ffcf4a' }); ring3(x, gy, 140, '#ffe9a0', 0.9, 1.4); for (let i = 0; i < 10; i++) part({ x: x + fr(-80, 80), y: gy, vy: fr(-260, -120), k: 'g', c: '#ffe08a', s: 10, s2: 2, l: 1 }); });
 }
 function chain(x, y, p) {
+  thunderCloud(x, y);
   bolt(x, y - 700, x, y, '#dff8ff', 5); part({ k: 'g', x, y, c: '#8fe8ff', s: 30, s2: 90, l: 0.3 });
   explode(x, y, p.r, p.dmg, p, { col: '#8fe8ff' });
   const hit = new Set(U.filter(u => u.dead || Math.hypot(u.x - x, ucy(u) - y) < p.r + u.r)); let px = x, py = y;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (p.sk.chainN || 2); i++) {
     later(0.22 * (i + 1), () => { const t = nearestFoe(px, py, p.team, 450, hit); if (!t) return; hit.add(t); bolt(px, py, t.x, ucy(t), '#bff4ff', 3); dmgUnit(t, p.dmg * 0.6, p, 'Chain'); px = t.x; py = ucy(t); part({ k: 'g', x: px, y: py, c: '#8fe8ff', s: 20, s2: 60, l: 0.3 }); });
   }
 }
 function spikes(x, y, p) {
   explode(x, y, p.r * 0.7, p.dmg, p, { knock: 430, col: '#d8c39a' });
+  rockCones(x, surfaceAt(x, y - 120), p.sk.spikeN || 5);
   later(0.08, () => {
-    for (let i = -2; i <= 2; i++) {
+    const sn = p.sk.spikeN || 5, half = (sn - 1) / 2;
+    for (let i = -half; i <= half; i++) {
       const sx = x + i * 30, gy = surfaceAt(sx, y - 120); if (gy > H) continue;
       const h = rr(60, 115) * (1 - Math.abs(i) * 0.12);
       addRock([[sx - 16, gy + 12], [sx - 3, gy - h], [sx + 4, gy - h + 8], [sx + 16, gy + 12]]);
@@ -644,6 +672,7 @@ function spikes(x, y, p) {
   });
 }
 function storm(x, y, p) {
+  skyCircle(x, y, '#ff5a2a');
   for (let i = 0; i < 6; i++) later(0.2 + i * 0.22, () => { const tx = x + rr(-210, 210); addProj({ x: tx - B.wind * 18, y: -260, vx: rr(-40, 40), vy: 320, owner: p.owner, team: p.team, sk: p.sk, vis: 'meteor', dmg: p.dmg, r: 58, burn: [2, 30], wK: 0.3, t: 0.5 }); });
 }
 function crackPts(x, y) { const pts = []; for (let k = 0; k < 4; k++) { let px = x, py = y; const a = rr(0, TAU); const l = []; for (let i = 0; i < 6; i++) { px += Math.cos(a + rr(-0.6, 0.6)) * 14; py += Math.sin(a + rr(-0.6, 0.6)) * 14; l.push([px, py]); } pts.push(l); } return pts; }
@@ -673,6 +702,7 @@ function drone(x, y, p) {
   B.walkers.push(w);
 }
 function mushroom(x, y) {
+  mushroom3(x, y);
   for (let i = 0; i < 26; i++) part({ x: x + fr(-30, 30), y: y - i * 9, vx: fr(-20, 20), vy: fr(-140, -60), k: 'm', c: 'rgba(80,60,50,', s: 24, s2: 70, l: 1.8 });
   for (let i = 0; i < 18; i++) { const a = fr(0, TAU); part({ x: x + Math.cos(a) * 30, y: y - 200 + Math.sin(a) * 18, vx: Math.cos(a) * 90, vy: Math.sin(a) * 30, k: 'g', c: '#ff8a2a', s: 30, s2: 8, l: 1.1 }); }
   ring3(x, y, 160, '#ffd27a', 1, 1.4); ring3(x, y - 200, 90, '#ff8a2a', 1.2, 1.3);
@@ -716,11 +746,165 @@ function stepWalkers(dt) {
       const off = [-55, 0, 55]; while (w.drops < 3 && (w.x - (w.tx + off[w.drops] * w.dir)) * w.dir >= 0) { addProj({ x: w.x, y: w.y + 10, vx: w.dir * 60, vy: 40, owner: w.owner, team: w.team, vis: 'bomb', dmg: w.dmg * w.owner.atk, r: w.r, t: 0.5, wK: 0.2 }); w.drops++; }
       if (w.drops >= 3 && (w.x < -200 || w.x > W + 200 || Math.abs(w.x - w.tx) > 700)) { w.done = true; dispose3(w.mesh); }
       if (Math.random() < 0.4) part({ x: w.x, y: w.y + 6, k: 'g', c: '#ff3344', s: 6, s2: 1, l: 0.2 });
+      if (w.drops < 3) { const gy = surfaceAt(w.x, w.y + 20); part({ k: 'L', x: w.x, y: w.y + 8, x2: w.x, y2: gy, w: 2, c: '#ff3344', l: 0.05 }); part({ x: w.x, y: gy, k: 'g', c: '#ff3344', s: 10, s2: 4, l: 0.08 }); }
     }
   }
   B.walkers = B.walkers.filter(w => !w.done);
 }
 function tryStepFree(u, dir) { const nx = u.x + dir; if (nx < 5 || nx > W - 5) return false; let ny = u.y, k = 0; while (solid(nx, ny - 1) && k <= 8) { ny--; k++; } if (k > 8) return false; u.x = nx; u.y = ny; return true; }
+
+// ================= SKILL ANIMATIONS (visual only — never touch game state) =================
+const FCOL = { X: '#7fe8ff', W: '#c77dff', T: '#3be3ff', K: '#ffb347', D: '#ff5a2a' };
+const factionOf = u => u.kind === 'boss' ? ({ golem: 'X', lich: 'W', titan: 'T', dragon: 'D' })[u.key] : u.key;
+const circTex = {};
+function circleTex(col, style) {
+  const key = col + style; if (circTex[key]) return circTex[key];
+  const c = mk(256, 256), g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = col; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10;
+  const ring = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
+  ring(120, 4); ring(104, 2); ring(60, 3);
+  if (style === 'X') { for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * TAU / 8); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -60); g.lineTo(0, -102); g.stroke(); g.beginPath(); g.moveTo(-6, -92); g.lineTo(0, -104); g.lineTo(6, -92); g.fill(); g.restore(); } g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * TAU / 8 + 0.4); g.strokeRect(-7, -88, 14, 14); g.restore(); } }
+  else if (style === 'W') { g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -PI / 2 + i * 2 * TAU / 5; i ? g.lineTo(Math.cos(a) * 104, Math.sin(a) * 104) : g.moveTo(Math.cos(a) * 104, Math.sin(a) * 104); } g.stroke(); g.font = '18px serif'; g.textAlign = 'center'; const r = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * TAU / 12); g.fillText(r[i], 0, -108); g.restore(); } }
+  else if (style === 'T') { g.lineWidth = 2; for (let k = 0; k < 2; k++) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + k * PI / 6, rr_ = k ? 84 : 98; i ? g.lineTo(Math.cos(a) * rr_, Math.sin(a) * rr_) : g.moveTo(Math.cos(a) * rr_, Math.sin(a) * rr_); } g.stroke(); } for (let i = 0; i < 24; i++) { g.save(); g.rotate(i * TAU / 24); g.fillRect(-1.5, -118, 3, i % 3 ? 6 : 14); g.restore(); } }
+  else { g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * PI / 2); g.beginPath(); g.moveTo(0, -60); g.lineTo(0, -120); g.stroke(); g.restore(); } ring(84, 2); g.setLineDash([6, 8]); ring(112, 3); }
+  const t = new THREE.CanvasTexture(c); circTex[key] = t; return t;
+}
+function castCircle(u, scale = 1, dur = 1.1, col) {
+  if (!T3) return null; const f = factionOf(u); col = col || FCOL[f] || '#fff';
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { map: circleTex(col, f === 'D' ? 'K' : f), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -1.22; m.position.set(u.x, -(u.y - 3), 20); const R = u.h * 1.25 * scale; let t = 0;
+  return add3(m, dt => { t += dt; const k = t / dur, sc = R * (k < 0.15 ? k / 0.15 : 1); m.scale.set(sc, sc, sc); m.rotation.z += dt * 1.6; m.material.opacity = k < 0.7 ? 1 : Math.max(0, 1 - (k - 0.7) / 0.3); m.position.set(u.x, -(u.y - 3), 20); return k < 1; });
+}
+let aura = null;
+function auraFrame(dt) {
+  if (!B || !T3) return;
+  const a = B.active, on = a && !a.dead && B.charging && B.phase === 'aim';
+  if (on && !aura) {
+    const f = factionOf(a), col = FCOL[f] || '#fff';
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { map: circleTex(col, f === 'D' ? 'K' : f), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -1.22; aura = { m, u: a, col, fade: 1 }; T3.scene.add(m);
+  }
+  if (aura) {
+    const u = aura.u, p = B.charging ? B.pow / 100 : 0;
+    if (!on) { aura.fade -= dt * 3; if (aura.fade <= 0) { dispose3(aura.m); aura = null; return; } }
+    const sc = u.h * (0.8 + 0.7 * p); aura.m.scale.set(sc, sc, sc); aura.m.rotation.z += dt * (2 + p * 6);
+    aura.m.position.set(u.x, -(u.y - 3), 20); aura.m.material.opacity = aura.fade * (0.6 + 0.4 * p);
+    if (on && Math.random() < 0.5 + p) part({ x: u.x + fr(-u.h * 0.4, u.h * 0.4), y: u.y - fr(0, 10), vy: -fr(60, 160) * (0.6 + p), k: 'g', c: aura.col, s: 6 + p * 6, s2: 1, l: 0.7 });
+    if (on && p > 0.85 && Math.random() < 0.3) part({ x: u.x, y: ucy(u), k: 'g', c: '#ffffff', s: u.h * 0.5, s2: u.h * 0.9, l: 0.2 });
+  }
+}
+function muzzleFX(u, ang, sk) {
+  const m = muzzle(u, u.face, ang), a = ang * PI / 180, dx = Math.cos(a) * u.face, dy = -Math.sin(a);
+  const f = factionOf(u), col = FCOL[f] || '#ffcf6b';
+  for (let i = 0; i < 8; i++) part({ x: m.x, y: m.y, vx: dx * fr(150, 420) + fr(-60, 60), vy: dy * fr(150, 420) + fr(-60, 60), drag: 3, k: 'g', c: i % 2 ? '#fff6d0' : col, s: fr(4, 9), s2: 1, l: fr(0.2, 0.4) });
+  if (!T3) return;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(9, 34, 12, 1, true), basic(new THREE.Color(f === 'K' || f === 'D' ? '#ffcf6b' : col), { transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  cone.position.set(m.x + dx * 16, -(m.y + dy * 16), 60); cone.rotation.z = Math.atan2(-dy, dx) - PI / 2; let t = 0;
+  add3(cone, dt => { t += dt; const k = t / 0.14; cone.scale.set(1 + k, 1 + k * 1.5, 1 + k); cone.material.opacity = 1 - k; return k < 1; });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(10, 2.2, 6, 24), basic(0xdddddd, { transparent: true, opacity: 0.6, depthWrite: false }));
+  ring.position.set(m.x, -m.y, 55); ring.rotation.y = PI / 2; ring.rotation.z = Math.atan2(-dy, dx); let t2 = 0;
+  add3(ring, dt => { t2 += dt; ring.position.x += dx * 60 * dt; ring.position.y -= dy * 60 * dt; const s = 1 + t2 * 3; ring.scale.set(s, s, s); ring.material.opacity = 0.6 * (1 - t2 / 0.6); return t2 < 0.6; });
+  if (f === 'K' && (sk.vis === 'shell' || sk.vis === 'nuke' || sk.vis === 'bomb')) { // spent shell casing
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 10, 8), std(0xd9a640, { metalness: 0.9, roughness: 0.25 })); const p = { x: u.x - u.face * 10, y: ucy(u) - 10, vx: -u.face * fr(80, 160), vy: -fr(180, 260), t: 0 };
+    add3(c, dt => { p.t += dt; p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (solid(p.x, p.y)) { p.vy *= -0.35; p.vx *= 0.5; p.y -= 2; } c.position.set(p.x, -p.y, 50); c.rotation.z += dt * 14; c.rotation.x += dt * 9; return p.t < 1.6; });
+  }
+}
+function cutIn(u, sk) {
+  const el_ = $('#cutin'); if (!el_) return; const col = FCOL[factionOf(u)] || '#fff';
+  el_.innerHTML = `<div class="ci-band" style="--c:${col}"><img alt="" src="${assetUrl(u.img)}"><div><b class="t">${esc(sk.n)}</b><span>${esc(sk.cn || '')}</span></div></div>`;
+  el_.classList.remove('on'); void el_.offsetWidth; el_.classList.add('on');
+  setTimeout(() => el_.classList.remove('on'), 1250);
+}
+// fireball core + smoke column for every blast (3D)
+function blast3(x, y, r, col) {
+  if (!T3) return;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), basic(new THREE.Color(col), { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const hot = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), basic(0xfff6e0, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  core.position.set(x, -y, 40); hot.position.copy(core.position); let t = 0;
+  add3(core, dt => { t += dt; const k = t / 0.38; const s = r * (0.35 + 0.95 * Math.sqrt(k)); core.scale.set(s, s, s); core.material.opacity = 0.85 * (1 - k); return k < 1; });
+  add3(hot, dt => { const k = t / 0.2; const s = r * 0.55 * (1 - k * 0.5); hot.scale.set(s, s, s); hot.material.opacity = Math.max(0, 1 - k); return k < 1; });
+  const n = Math.min(7, 2 + (r / 20 | 0));
+  for (let i = 0; i < n; i++) {
+    const sm = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), std(0x3a3236, { transparent: true, opacity: 0.75, roughness: 1, metalness: 0, flatShading: true, depthWrite: false }));
+    const q = { x: x + fr(-r, r) * 0.4, y: y - fr(0, r * 0.3), vy: -fr(40, 110), s: r * fr(0.25, 0.45), t: -i * 0.04 };
+    add3(sm, dt => { q.t += dt; if (q.t < 0) { sm.visible = false; return true; } sm.visible = true; q.y += q.vy * dt; const s = q.s * (0.6 + q.t * 1.4); sm.scale.set(s, s, s); sm.position.set(q.x, -q.y, 30 + i); sm.rotation.y += dt; sm.material.opacity = 0.75 * Math.max(0, 1 - q.t / 1.6); return q.t < 1.6; });
+  }
+}
+function element3(kind, x, y, r) {
+  if (!T3) return;
+  if (kind === 'ice') {
+    for (let i = 0; i < 7; i++) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(5, 1, 5), std(0xbff6ff, { emissive: 0x2aa6d6, emissiveIntensity: 0.6, transparent: true, opacity: 0.9, roughness: 0.05, metalness: 0.1 }));
+      const a = -PI / 2 + fr(-1.1, 1.1), L = fr(26, 52) * (r / 40); m.position.set(x, -y, 35 + fr(-15, 15)); m.rotation.z = -a - PI / 2 + PI; let t = 0;
+      m.rotation.z = Math.atan2(-Math.sin(a), Math.cos(a)) - PI / 2;
+      add3(m, dt => { t += dt; const g = t < 0.12 ? t / 0.12 : 1; const sh = t > 0.9 ? Math.max(0, 1 - (t - 0.9) / 0.35) : 1; m.scale.set(1, L * g * sh, 1); m.position.set(x + Math.cos(a) * L * g * sh / 2, -(y + Math.sin(a) * L * g * sh / 2), m.position.z); return t < 1.25; });
+    }
+  } else if (kind === 'fire') {
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 8, 1, true), basic(i % 2 ? 0xff7a1a : 0xffc04a, { transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+      const ox = fr(-r, r) * 0.6, h = fr(40, 90) * r / 50; let t = -i * 0.05;
+      add3(m, dt => { t += dt; if (t < 0) { m.visible = false; return true; } m.visible = true; const k = t / 0.9; const w = r * 0.22 * (1 - k * 0.6); m.scale.set(w, h * Math.sin(Math.min(1, k * 2) * PI / 2) * (1 - k * 0.5), w); m.position.set(x + ox, -(y - m.scale.y / 2 + 6), 45); m.material.opacity = 1 - k; return k < 1; });
+    }
+    for (let i = 0; i < 14; i++) part({ x: x + fr(-r, r) * 0.6, y: y - fr(0, 20), vx: fr(-40, 40), vy: -fr(60, 200), g: -40, k: 'g', c: '#ffb02e', s: 3, s2: 0.5, l: fr(0.8, 1.6) });
+  } else if (kind === 'plasma') {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 6), basic(0x3be3ff, { transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+    m.position.set(x, -y, 45); m.rotation.x = -1.1; let t = 0;
+    add3(m, dt => { t += dt; const k = t / 0.5, s = r * (0.4 + 1.6 * k); m.scale.set(s, s, s); m.rotation.z += dt * 3; m.material.opacity = 1 - k; return k < 1; });
+  } else if (kind === 'sword') {
+    for (let i = 0; i < 3; i++) {
+      const sw = mkSword(0.8 + Math.random() * 0.4); const ox = fr(-r, r) * 0.7, tilt = fr(-0.35, 0.35); let t = 0;
+      sw.rotation.z = -PI / 2 + tilt; sw.position.set(x + ox, -(y - 60), 40 + i * 6); T3.scene.add(sw);
+      add3(sw, dt => { t += dt; const k = Math.min(1, t / 0.12); sw.position.y = -(y - 60 + 46 * k) ; if (t > 1.1) sw.position.y -= (t - 1.1) * 60; sw.traverse(n => { if (n.material) { n.material.transparent = true; n.material.opacity = t > 1.1 ? Math.max(0, 1 - (t - 1.1) / 0.4) : 1; } }); return t < 1.5; });
+    }
+  } else if (kind === 'rock') debris3(x, y, 16, 0x9a7a52);
+}
+function thunderCloud(x, y) {
+  if (!T3) return; const g = new THREE.Group();
+  for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), std(0x2b2d3c, { flatShading: true, roughness: 1, metalness: 0, emissive: 0x1a2a55, emissiveIntensity: 0.4, transparent: true })); s.position.set(fr(-60, 60), fr(-8, 14), fr(-20, 20)); const sc = fr(22, 40); s.scale.set(sc, sc * 0.7, sc); g.add(s); }
+  g.position.set(x, -(y - 330), 30); let t = 0;
+  add3(g, dt => { t += dt; const k = Math.min(1, t / 0.25), f = t > 1.1 ? Math.max(0, 1 - (t - 1.1) / 0.4) : 1; g.scale.setScalar(k); g.traverse(n => { if (n.material) { n.material.opacity = f; n.material.emissiveIntensity = 0.4 + (Math.random() < 0.1 ? 1.5 : 0); } }); return t < 1.5; });
+}
+function giantSword(x, gy) {
+  if (!T3) return; const sw = mkSword(4.2, 0xffe9a8, 0xd48a1a); sw.rotation.z = -PI / 2; T3.scene.add(sw); let t = 0;
+  add3(sw, dt => { t += dt; const k = Math.min(1, t / 0.22); sw.position.set(x, -(gy - 520 + 470 * k * k), 70); if (t > 1.0) sw.traverse(n => { if (n.material) { n.material.transparent = true; n.material.opacity = Math.max(0, 1 - (t - 1.0) / 0.5); } }); return t < 1.5; });
+}
+function rockCones(x, gy, n) {
+  if (!T3) return;
+  for (let i = 0; i < n + 2; i++) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 6), std(0xb59a6a, { flatShading: true, roughness: 0.95, metalness: 0 }));
+    const ox = (i - (n + 1) / 2) * 24 + fr(-6, 6), h = fr(50, 100), w = fr(10, 16), tz = fr(-30, 30), lean = fr(-0.25, 0.25); let t = -i * 0.03;
+    add3(m, dt => { t += dt; if (t < 0) { m.visible = false; return true; } m.visible = true; const k = Math.min(1, t / 0.14), s = t > 1.3 ? Math.max(0.01, 1 - (t - 1.3) / 0.4) : 1; m.scale.set(w * s, h * k * s, w * s); m.rotation.z = lean; m.position.set(x + ox, -(gy - h * k * s / 2 + 8), tz); return t < 1.7; });
+  }
+}
+function mushroom3(x, y) {
+  if (!T3) return; const g = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1, 1, 14), basic(0xff8a2a, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const cap = new THREE.Group(); for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), std(0x5a3a2a, { emissive: 0xff5a10, emissiveIntensity: 1, flatShading: true, transparent: true })); const a = i * TAU / 9; s.position.set(Math.cos(a) * 0.9, fr(-0.2, 0.3), Math.sin(a) * 0.6); s.scale.setScalar(fr(0.5, 0.8)); cap.add(s); }
+  g.add(stem, cap); g.position.set(x, -y, 40); let t = 0;
+  add3(g, dt => { t += dt; const k = Math.min(1, t / 1.0), H_ = 220 * Math.sqrt(k); stem.scale.set(26 + 10 * k, H_, 26 + 10 * k); stem.position.y = H_ / 2; cap.position.y = H_; cap.scale.setScalar(40 + 70 * k); cap.rotation.y += dt * 0.6; const f = t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.8) : 1; stem.material.opacity = 0.8 * f; cap.traverse(n => { if (n.material) { n.material.opacity = f; n.material.emissiveIntensity = Math.max(0, 1 - t * 0.6); } }); return t < 2.4; });
+}
+function skyCircle(x, y, col) {
+  if (!T3) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { map: circleTex(col, 'K'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.set(x, -(y - 380), 10); m.rotation.x = -0.35; let t = 0;
+  add3(m, dt => { t += dt; const s = 380 * Math.min(1, t / 0.3); m.scale.set(s, s, s); m.rotation.z += dt * 0.9; m.material.opacity = t > 1.5 ? Math.max(0, 1 - (t - 1.5) / 0.5) : 1; return t < 2; });
+}
+function chargeOrb(x, y, col, dur) {
+  if (!T3) return; const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(new THREE.Color(col), { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, -y, 70); let t = 0;
+  add3(m, dt => { t += dt; const k = t / dur, s = 4 + 22 * k + Math.sin(t * 60) * 2; m.scale.set(s, s, s); return k < 1; });
+  for (let i = 0; i < 16; i++) { const a = fr(0, TAU), d = fr(60, 110); part({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / dur, vy: -Math.sin(a) * d / dur, k: 'g', c: col, s: 4, s2: 2, l: dur }); }
+}
+function riftShards(z) {
+  if (!T3 || z.mesh) return; const g = new THREE.Group();
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), std(0xc77dff, { emissive: 0x7b2aff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 })); s.scale.set(5, 12, 5); s.userData.a = i * TAU / 6; g.add(s); }
+  g.position.set(z.x, -z.y, 50); T3.scene.add(g); z.mesh = g;
+}
+function zonesFrame(dt) {
+  if (!B || !T3) return;
+  for (const z of B.zones) if (z.type === 'rift') { riftShards(z); z.mesh.children.forEach(s => { s.userData.a += dt * 1.4; const r = z.r * 0.75; s.position.set(Math.cos(s.userData.a) * r, Math.sin(s.userData.a * 2) * 10 + 10, Math.sin(s.userData.a) * r * 0.6); s.rotation.y += dt * 3; }); }
+  for (const g of T3.scene.children.filter(o => o.userData.zone)) { }
+  // remove shard groups whose zone expired
+  if (B._riftMeshes) for (const m of B._riftMeshes) if (!B.zones.some(z => z.mesh === m)) dispose3(m);
+  B._riftMeshes = B.zones.filter(z => z.mesh).map(z => z.mesh);
+}
 
 // ================= AI =================
 function accFor(u) {
@@ -1016,6 +1200,7 @@ function frame(now) {
   if (B && B.projs) for (const p of B.projs) if (p.mesh) { p.mesh.position.set(p.x, -p.y, 50); p.mesh.rotation.z = Math.atan2(-p.vy, p.vx); if (p.vis === 'meteor' || p.vis === 'rock') { p.mesh.rotation.x += dt * 6; p.mesh.rotation.y += dt * 4; } else if (p.vis === 'missile' || p.vis === 'shell') p.mesh.rotation.x += dt * 10; else if (p.vis === 'plasma') { const r = p.mesh.getObjectByName('ring'); if (r) r.rotation.y += dt * 12; } else if (p.vis === 'ice') p.mesh.rotation.x += dt * 8; }
   updateCamera(dt);
   updateChars(dt);
+  auraFrame(dt); zonesFrame(dt);
   render();
   if (B) updateHUD(dt);
 }
@@ -1243,11 +1428,20 @@ function drawMini(dt) {
   for (const p of B.projs) { g.fillStyle = '#fff'; g.fillRect(p.x * sx - 2, p.y * sy - 2, 4, 4); }
   g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.strokeRect(cam.x * sx, cam.y * sy, vw * sx, vh * sy);
 }
+// every unit acts exactly once per round; sides alternate, heroes and bosses lead their side
+function roundOrder(start) {
+  const side = t => U.filter(u => !u.dead && u.team === t).sort((a, b) => (a.kind === 'minion') - (b.kind === 'minion') || a.id - b.id);
+  const a = side(start), b = side(1 - start), q = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) q.push(a[i].id); if (b[i]) q.push(b[i].id); }
+  return q;
+}
+function buildRound() { B.round = (B.round || 0) + 1; B.queue = roundOrder((B.round + 1) % 2); }
 function updateOrder() {
   if (!B) return;
-  const list = U.filter(u => !u.dead).sort((a, b) => a.delay - b.delay || a.id - b.id).slice(0, 6);
+  const ids = [...(B.active && !B.active.dead ? [B.active.id] : []), ...(B.queue || []).filter(id => U[id] && !U[id].dead), ...roundOrder(B.round % 2)];
+  const list = ids.slice(0, 7).map(id => U[id]);
   const my = B.myTeam ?? 0;
-  el.order.innerHTML = list.map((u, i) => `<div class="ch ${u.team === my ? 'a' : 'e'} ${u === B.active ? 'now' : ''}"><img alt="" src="${assetUrl(u.img)}" style="transform:scaleX(${(FACE[u.img] || 1) * (u.team === my ? 1 : -1)})"><b>${i === 0 && u === B.active ? 'NOW' : Math.round(u.delay - (list[0]?.delay || 0))}</b></div>`).join('');
+  el.order.innerHTML = list.map((u, i) => `<div class="ch ${u.team === my ? 'a' : 'e'} ${u === B.active && i === 0 ? 'now' : ''}"><img alt="" src="${assetUrl(u.img)}" style="transform:scaleX(${(FACE[u.img] || 1) * (u.team === my ? 1 : -1)})"><b>${i === 0 && u === B.active ? 'NOW' : i}</b></div>`).join('');
 }
 function buildSkillBar() {
   const a = B && B.active && B.active.ctrl === 'me' ? B.active : (B ? U.find(u => u.ctrl === 'me') : null);
@@ -1352,7 +1546,7 @@ function applySnap(d) {
 function netLost() { if (!B || B.over) return; tip('Connection hiccup — waiting for your friend', 4); B.phaseT = 0; if (NET.peers < 2) { B.over = true; endBattle('win', 'Friend disconnected'); } }
 function startOnline(d, role) {
   const th = ['jade', 'forest', 'neon', 'lava'][d.map], bg = [0, 3, 1, 2][d.map];
-  newBattle({ mode: 'online', seed: d.seed, diff: 5 });
+  newBattle({ mode: 'online', seed: d.seed, diff: 5, queue: [], round: 0 });
   genTerrain(th, d.seed); BGIMG = IMG['bg' + bg];
   const me = role === 'host' ? 0 : 1;
   const c = t => t === me ? 'me' : 'remote', ca = t => t === me ? 'ai' : 'remote';
