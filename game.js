@@ -308,7 +308,7 @@ function drawBuildings(g, blds, th) {
 }
 function carve(x, y, r) {
   if (r <= 0) return;
-  TG.save(); TG.globalCompositeOperation = 'destination-out'; TG.beginPath(); TG.arc(x, y, r, 0, TAU); TG.fill();
+  TG.save(); TG.globalCompositeOperation = 'destination-out'; TG.globalAlpha = 1; TG.fillStyle = '#000'; TG.beginPath(); TG.arc(x, y, r, 0, TAU); TG.fill();
   TG.globalCompositeOperation = 'source-atop'; const gr = TG.createRadialGradient(x, y, r * 0.98, x, y, r * 1.32);
   gr.addColorStop(0, 'rgba(18,8,4,.95)'); gr.addColorStop(0.35, 'rgba(35,18,8,.7)'); gr.addColorStop(1, 'rgba(25,12,6,0)'); TG.fillStyle = gr; TG.beginPath(); TG.arc(x, y, r * 1.35, 0, TAU); TG.fill();
   TG.strokeStyle = 'rgba(255,170,80,.55)'; TG.lineWidth = 2.5; TG.beginPath(); TG.arc(x, y, r + 1.5, 0, TAU); TG.stroke(); TG.restore();
@@ -1669,6 +1669,6 @@ function boot() {
     if (modelLib()) for (const k of Object.keys(RIG)) loadModel(k);
   });
 }
-if (/test/.test(location.search)) window.__rb = { get B() { return B; }, get U() { return U; }, SK, fireLocal, aiSolve, accFor, cam, get zoom() { return zoom; }, setView(h) { viewH = h; resize(); }, get time() { return time; } };
+if (/test/.test(location.search)) window.__rb = { get B() { return B; }, get U() { return U; }, SK, fireLocal, aiSolve, accFor, solid, cam, get zoom() { return zoom; }, setView(h) { viewH = h; resize(); }, get time() { return time; } };
 boot();
 }
