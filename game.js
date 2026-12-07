@@ -385,6 +385,7 @@ function dmgUnit(u, d, src, label) {
   if (u.dead) return 0;
   d = Math.max(1, Math.round(d * (1 - u.def)));
   u.hp -= d; u.hit = 0.35;
+  if (B && B.phase === 'fire' && src && src.owner) { if (src.owner.team !== u.team) B.turnDmg = (B.turnDmg || 0) + d; else B.turnFF = (B.turnFF || 0) + d; }
   txt(u.x + fr(-10, 10), ucy(u) - u.h * 0.4, label ? label + ' ' + d : d, u.team === 0 ? '#ff8fa0' : '#ffe27a', d > 250 ? 30 : 22);
   if (src && src.owner && src.owner.team !== u.team && !src.owner.dead) src.owner.ss = Math.min(100, src.owner.ss + d / 7);
   if (B) B.dmgLog[src && src.owner ? src.owner.team : 2] += d;
@@ -393,6 +394,7 @@ function dmgUnit(u, d, src, label) {
 }
 function killUnit(u, src) {
   if (u.dead) return; u.dead = true; u.hp = 0;
+  if (B && B.phase === 'fire' && (!B.active || u.team !== B.active.team)) B.turnKO = (B.turnKO || 0) + 1;
   fxBoom(u.x, ucy(u), u.kind === 'boss' ? 110 : 60, '#ff8a3a');
   txt(u.x, ucy(u) - 60, 'K.O.', '#fff', 30);
   if (B && B.mode === 'camp' && u.team === 1) { const g = u.kind === 'boss' ? 150 : 25; B.goldEarned += g; txt(u.x, ucy(u) - 90, '+' + g + ' G', '#ffc94a', 22); sfx('coin'); }
@@ -540,7 +542,7 @@ function endTurn() {
 
 // ================= FIRING =================
 function doFire(u, sid, ang, pow) {
-  B.fired = true; B.charging = false; B.phase = 'fire'; B.quiet = 0;
+  B.fired = true; B.charging = false; B.phase = 'fire'; B.quiet = 0; B.turnDmg = 0; B.turnKO = 0; B.turnFF = 0; B.focus = null; B.lastSid = sid;
   if (!sid) { B.usedDelay = 100; txt(u.x, ucy(u) - 60, 'PASS', '#fff', 22); return; }
   const sk = SK[sid]; B.usedDelay = sk.delay;
   u.lastPow = pow; u.lastAng = ang;
@@ -719,7 +721,7 @@ function laser(u, sk, ang) {
   }
   part({ k: 'L', x: m.x, y: m.y, x2: ex, y2: ey, w: 16, c: '#ff3b6b', l: 0.7 });
   part({ k: 'L', x: m.x, y: m.y, x2: ex, y2: ey, w: 5, c: '#ffffff', l: 0.7 });
-  fxBoom(ex, ey, 30, '#ff3b6b'); cam.shake = 8; sfx('zap');
+  fxBoom(ex, ey, 30, '#ff3b6b'); cam.shake = 8; sfx('zap'); B.focus = { x: ex, y: ey, t: 1.4 };
 }
 function stepWalkers(dt) {
   for (const w of B.walkers) {
@@ -934,7 +936,7 @@ function aiSolve(u, tgt, sid, acc) {
 }
 function aiStep(dt) {
   const A = B.ai, u = A.u; A.t += dt;
-  if (A.st === 0 && A.t > 0.7) {
+  if (A.st === 0 && A.t > 1.5) {
     const foes = U.filter(v => !v.dead && v.team !== u.team);
     if (!foes.length) { doFire(u, null); return; }
     foes.sort((a, b) => (u.kind === 'boss' ? a.hp - b.hp : Math.abs(a.x - u.x) - Math.abs(b.x - u.x)));
@@ -1231,13 +1233,22 @@ function simStep(dt) {
       break;
     case 'remote': B.turnT += dt; B.timer = Math.max(0, B.timer - dt); if (B.phaseT > TURN_TIME + 20) netLost(); break;
     case 'fire':
-      if (!B.projs.length && !B.tasks.length && !B.walkers.length && U.every(v => v.dead || !v.air)) { B.quiet += dt; if (B.quiet > 0.7) endTurnAfterQuiet(); } else B.quiet = 0;
-      if (B.phaseT > 14) endTurnAfterQuiet();
+      if (!B.projs.length && !B.tasks.length && !B.walkers.length && U.every(v => v.dead || !v.air)) { B.quiet += dt; if (B.quiet > 0.45) showResult(); } else B.quiet = 0;
+      if (B.phase === 'fire' && B.phaseT > 14) showResult();
       break;
+    case 'result': if (B.phaseT > (B.lastSid ? 1.8 : 0.5)) endTurnAfterQuiet(); break;
     case 'waitsnap': if (B.pendingSnap && B.pendingSnap.n === B.turnNo) { applySnap(B.pendingSnap); nextTurn(); } else if (B.phaseT > 15) netLost(); break;
   }
 }
-function endTurnAfterQuiet() { B.phase = 'ending'; endTurn(); }
+function showResult() {
+  B.phase = 'result'; B.phaseT = 0;
+  if (!B.lastSid) return;
+  const me = B.myTeam ?? 0, mine = B.active && B.active.team === me;
+  if (B.turnDmg > 0) { banner(B.turnKO ? (B.turnKO > 1 ? B.turnKO + '× K.O.!' : 'K.O.!') : 'HIT!', B.turnDmg + ' damage', 1.7); el.banner.style.color = mine ? '#ffe27a' : '#ff8fa0'; }
+  else if (B.turnFF > 0) { banner('FRIENDLY FIRE', B.turnFF + ' damage to own side', 1.7); el.banner.style.color = '#ffb36b'; }
+  else { banner('MISS', '', 1.2); el.banner.style.color = '#cfd6ea'; }
+}
+function endTurnAfterQuiet() { el.banner.style.color = ''; B.phase = 'ending'; endTurn(); }
 
 // ================= RENDER =================
 function updateCamera(dt) {
@@ -1248,7 +1259,7 @@ function updateCamera(dt) {
     const pr = B.projs.find(p => p.alive);
     if (pr) { fx = pr.x; fy = Math.max(pr.y, 150); }
     else if (B.walkers.length) { fx = B.walkers[0].x; fy = B.walkers[0].y; }
-    else if (B.focus && B.focus.t > 0) { B.focus.t -= dt; fx = B.focus.x; fy = B.focus.y; }
+    else if (B.focus && (B.phase === 'result' || B.focus.t > 0)) { if (B.phase !== 'result') B.focus.t -= dt; fx = B.focus.x; fy = B.focus.y; }
     else if (B.active && !B.active.dead) { fx = B.active.x + B.active.face * vw * 0.12; fy = ucy(B.active); }
     if (fx !== null) { cam.tx = fx - vw / 2; cam.ty = fy - vh * (pr ? 0.45 : 0.47); }
   }
